@@ -3,7 +3,7 @@ package database
 import (
 	"database/sql"
 	"fmt"
-	"log"
+	"log/slog"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -24,7 +24,7 @@ func InitDB(dbPath string) (*sql.DB, error) {
 		return nil, fmt.Errorf("ошибка создания таблиц: %w", err)
 	}
 
-	log.Println("База данных и таблицы успешно инициализированы")
+	slog.Info("База данных и таблицы успешно инициализированы")
 	return db, nil
 }
 
@@ -33,7 +33,7 @@ func createTables(db *sql.DB) error {
 	CREATE TABLE IF NOT EXISTS Currencies (
 		Id INTEGER PRIMARY KEY AUTOINCREMENT,
 		Code VARCHAR(3) NOT NULL UNIQUE,
-		FullName TEXT NOT NULL UNIQUE,
+		FullName VARCHAR(40) NOT NULL UNIQUE,
 		Sign VARCHAR(3)
 	);
 	`
@@ -43,7 +43,7 @@ func createTables(db *sql.DB) error {
 		Id INTEGER PRIMARY KEY AUTOINCREMENT,
 		BaseCurrencyId INTEGER NOT NULL,
 		TargetCurrencyId INTEGER NOT NULL,
-		Rate REAL NOT NULL,
+		Rate Numeric(18,6) NOT NULL,
 		FOREIGN KEY (BaseCurrencyId) REFERENCES Currencies(Id) ON DELETE CASCADE,
 		FOREIGN KEY (TargetCurrencyId) REFERENCES Currencies(Id) ON DELETE CASCADE
 	);

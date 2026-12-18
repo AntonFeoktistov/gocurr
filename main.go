@@ -7,7 +7,6 @@ import (
 	"gocurr/handlers"
 	"gocurr/repository"
 	"gocurr/service"
-	"log"
 	"log/slog"
 	"net/http"
 	"os"
@@ -20,7 +19,7 @@ func main() {
 
 	db, err := database.InitDB("./database/currdb.sqlite")
 	if err != nil {
-		log.Fatalf("Не удалось инициализировать БД: %v", err)
+		slog.Error("Не удалось инициализировать БД: %v")
 	}
 	defer db.Close()
 
@@ -32,10 +31,14 @@ func main() {
 
 	mux.HandleFunc("GET /currencies", currencyHandler.List)
 	mux.HandleFunc("GET /currency/{code}", currencyHandler.GetByCode)
+	mux.HandleFunc("POST /currencies", currencyHandler.Create)
+
 	mux.HandleFunc("GET /currency/", func(w http.ResponseWriter, r *http.Request) {
 		handlers.WriteJSONError(w, http.StatusBadRequest, "Код валюты отсутствует в адресе")
 	})
-	mux.HandleFunc("POST /currencies", currencyHandler.Create)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		handlers.WriteJSONError(w, http.StatusNotFound, "not found")
+	})
 
 	srv := &http.Server{
 		Addr:              ":8080",

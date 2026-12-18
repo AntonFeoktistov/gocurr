@@ -1,5 +1,7 @@
 package repository
 
+import "github.com/shopspring/decimal"
+
 type Currency struct {
 	ID   int    `json:"id"`
 	Code string `json:"code"`
@@ -8,8 +10,8 @@ type Currency struct {
 }
 
 type ExchangeRate struct {
-	ID             int
-	BaseCurrency   Currency
-	TargetCurrency Currency
-	Rate           float64
+	ID             int             `json:"id"`
+	BaseCurrency   Currency        `json:"baseCurrency"`
+	TargetCurrency Currency        `json:"targetCurrency"`
+	Rate           decimal.Decimal `json:"rate"`
 }
