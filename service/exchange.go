@@ -20,7 +20,11 @@ func NewExchangeService(exchangeRepo *repository.ExchangeRepo, currRepo *reposit
 	return &ExchangeService{exchangeRepo: exchangeRepo, currRepo: currRepo}
 }
 
-func (s *ExchangeService) Create(baseCurrencyCode, targetCurrencyCode, rate string) (*repository.ExchangeRate, error) {
+func (s *ExchangeService) ListRates() ([]*repository.ExchangeRateResponse, error) {
+	return s.exchangeRepo.GetAll()
+}
+
+func (s *ExchangeService) Create(baseCurrencyCode, targetCurrencyCode, rate string) (*repository.ExchangeRateResponse, error) {
 	if !validateCode(baseCurrencyCode) || !validateCode(targetCurrencyCode) || !validateRate(rate) {
 		return nil, curr_errors.NewNotValidError(rate)
 	}

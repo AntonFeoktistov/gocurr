@@ -2,8 +2,8 @@ package repository
 
 type Currency struct {
 	ID   int    `json:"id"`
-	Code string `json:"code"`
 	Name string `json:"name"`
+	Code string `json:"code"`
 	Sign string `json:"sign,omitempty"`
 }
 
@@ -12,4 +12,11 @@ type ExchangeRate struct {
 	BaseCurrencyId   int    `json:"baseCurrencyId"`
 	TargetCurrencyId int    `json:"targetCurrencyId"`
 	Rate             string `json:"rate"`
+}
+
+type ExchangeRateResponse struct {
+	ID             int      `json:"id"`
+	BaseCurrency   Currency `json:"baseCurrency"`
+	TargetCurrency Currency `json:"targetCurrency"`
+	Rate           string   `json:"rate"`
 }

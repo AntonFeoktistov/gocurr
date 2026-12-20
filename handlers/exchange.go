@@ -17,6 +17,28 @@ func NewExchangeHandler(service *service.ExchangeService) *ExchangeHandler {
 	return &ExchangeHandler{service: service}
 }
 
+func (h *ExchangeHandler) List(w http.ResponseWriter, r *http.Request) {
+	exRates, err := h.service.ListRates()
+	if err != nil {
+		slog.Error("ListRates error", "err", err)
+		WriteJSONError(w, http.StatusInternalServerError, "Problem with getting exchange rates")
+		return
+	}
+
+	data, err := json.Marshal(exRates)
+	if err != nil {
+		slog.Error("JSON marshal error", "err", err)
+		WriteJSONError(w, http.StatusInternalServerError, "Encoding error")
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write(data); err != nil {
+		slog.Error("write response error", "err", err)
+	}
+}
+
 func (h *ExchangeHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		slog.Error("ParseForm error", "err", err)
@@ -59,7 +81,16 @@ func (h *ExchangeHandler) Create(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	data, err := json.Marshal(exchangeRate)
+	if err != nil {
+		slog.Error("JSON marshal error", "err", err)
+		WriteJSONError(w, http.StatusInternalServerError, "Encoding error")
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(exchangeRate)
+	if _, err := w.Write(data); err != nil {
+		slog.Error("write response error", "err", err)
+	}
 }
