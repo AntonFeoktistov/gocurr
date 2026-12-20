@@ -40,6 +40,12 @@ func main() {
 		handlers.WriteJSONError(w, http.StatusNotFound, "not found")
 	})
 
+	exchangeRepo := repository.NewExchangeRepo(db)
+	exchangeService := service.NewExchangeService(exchangeRepo, currencyRepo)
+	exchangeHandler := handlers.NewExchangeHandler(exchangeService)
+
+	mux.HandleFunc("POST /exchangeRates", exchangeHandler.Create)
+
 	srv := &http.Server{
 		Addr:              ":8080",
 		Handler:           loggingMiddleware(mux),

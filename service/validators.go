@@ -1,6 +1,11 @@
 package service
 
-import "unicode/utf8"
+import (
+	"math"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+)
 
 func validateCode(code string) bool {
 	countRunes := utf8.RuneCountInString(code)
@@ -15,4 +20,14 @@ func validateName(name string) bool {
 func validateSign(sign string) bool {
 	countRunes := utf8.RuneCountInString(sign)
 	return countRunes > 0 && countRunes < 3
+}
+
+func validateRate(rate string) bool {
+	rate = strings.TrimSpace(rate)
+	val, err := strconv.ParseFloat(rate, 64)
+	if err != nil {
+		return false
+	}
+
+	return !math.IsNaN(val) && !math.IsInf(val, 0) && val > 0
 }

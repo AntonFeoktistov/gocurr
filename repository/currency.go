@@ -2,6 +2,7 @@ package repository
 
 import (
 	"database/sql"
+	"errors"
 	"gocurr/curr_errors"
 	"strings"
 )
@@ -14,6 +15,8 @@ func NewCurrencyRepo(db *sql.DB) *CurrencyRepo {
 	return &CurrencyRepo{db: db}
 }
 
+//TODO ADD CONTEXT
+
 func (repo *CurrencyRepo) GetByCode(code string) (*Currency, error) {
 	var currency Currency
 	row := repo.db.QueryRow(`SELECT Id, Code, FullName, Sign FROM Currencies WHERE Code = ?`, code)
@@ -21,11 +24,11 @@ func (repo *CurrencyRepo) GetByCode(code string) (*Currency, error) {
 	err := row.Scan(
 		&currency.ID, &currency.Code, &currency.Name, &currency.Sign,
 	)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return nil, curr_errors.NewNotFoundError(code)
 	}
 	if err != nil {
-		return nil, curr_errors.NewInternalError(code)
+		return nil, curr_errors.NewInternalError(err.Error())
 	}
 
 	return &currency, nil

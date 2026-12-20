@@ -43,9 +43,10 @@ func createTables(db *sql.DB) error {
 		Id INTEGER PRIMARY KEY AUTOINCREMENT,
 		BaseCurrencyId INTEGER NOT NULL,
 		TargetCurrencyId INTEGER NOT NULL,
-		Rate Numeric(18,6) NOT NULL,
+		Rate TEXT NOT NULL,
 		FOREIGN KEY (BaseCurrencyId) REFERENCES Currencies(Id) ON DELETE CASCADE,
-		FOREIGN KEY (TargetCurrencyId) REFERENCES Currencies(Id) ON DELETE CASCADE
+		FOREIGN KEY (TargetCurrencyId) REFERENCES Currencies(Id) ON DELETE CASCADE,
+		UNIQUE (BaseCurrencyId, TargetCurrencyId)
 	);
 	`
 

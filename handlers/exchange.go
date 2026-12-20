@@ -1,0 +1,65 @@
+package handlers
+
+import (
+	"encoding/json"
+	"errors"
+	"gocurr/curr_errors"
+	"gocurr/service"
+	"log/slog"
+	"net/http"
+)
+
+type ExchangeHandler struct {
+	service *service.ExchangeService
+}
+
+func NewExchangeHandler(service *service.ExchangeService) *ExchangeHandler {
+	return &ExchangeHandler{service: service}
+}
+
+func (h *ExchangeHandler) Create(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		slog.Error("ParseForm error", "err", err)
+		WriteJSONError(w, http.StatusBadRequest, "Некорректные данные формы")
+		return
+	}
+
+	baseCurrencyCode := r.FormValue("baseCurrencyCode")
+	targetCurrencyCode := r.FormValue("targetCurrencyCode")
+	rate := r.FormValue("rate")
+
+	exchangeRate, err := h.service.Create(baseCurrencyCode, targetCurrencyCode, rate)
+	if err != nil {
+		var notValid *curr_errors.NotValidError
+		var alreadyExists *curr_errors.ExchangeRateAlreadyExistsError
+		var notFound *curr_errors.NotFoundError
+
+		switch {
+		case errors.As(err, &notValid):
+			slog.Warn("Invalid exchange rate data",
+				"base", baseCurrencyCode, "target", targetCurrencyCode, "rate", rate)
+			WriteJSONError(w, http.StatusBadRequest, "Некорректные данные курса")
+			return
+
+		case errors.As(err, &alreadyExists):
+			slog.Warn("Exchange rate already exists",
+				"base", baseCurrencyCode, "target", targetCurrencyCode)
+			WriteJSONError(w, http.StatusConflict, "Курс уже существует")
+			return
+
+		case errors.As(err, &notFound):
+			slog.Warn("Currency not found", "err", err)
+			WriteJSONError(w, http.StatusNotFound, "Валюта не найдена")
+			return
+
+		default:
+			slog.Error("Unexpected error creating exchange rate", "err", err)
+			WriteJSONError(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
+			return
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(exchangeRate)
+}

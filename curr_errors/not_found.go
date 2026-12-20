@@ -1,14 +1,22 @@
 package curr_errors
 
+import "errors"
+
+var ErrNotFound = errors.New("not found")
+
 type NotFoundError struct {
 	Code    string
-	Massage string
+	Message string
 }
 
 func (e *NotFoundError) Error() string {
-	return e.Massage + e.Code
+	return e.Message + e.Code
+}
+
+func (e *NotFoundError) Unwrap() error {
+	return ErrNotFound
 }
 
 func NewNotFoundError(code string) *NotFoundError {
-	return &NotFoundError{Code: code, Massage: " - not found"}
+	return &NotFoundError{Code: code, Message: " - not found"}
 }
