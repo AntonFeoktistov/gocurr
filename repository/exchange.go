@@ -2,6 +2,7 @@ package repository
 
 import (
 	"database/sql"
+	"errors"
 	"gocurr/curr_errors"
 	"strconv"
 	"strings"
@@ -34,7 +35,7 @@ func (r *ExchangeRepo) GetAll() ([]*ExchangeRateResponse, error) {
 	}
 	defer rows.Close()
 
-	var exchanges []*ExchangeRateResponse
+	var exRates []*ExchangeRateResponse
 	for rows.Next() {
 		var (
 			ex         ExchangeRateResponse
@@ -51,14 +52,50 @@ func (r *ExchangeRepo) GetAll() ([]*ExchangeRateResponse, error) {
 		}
 		ex.BaseCurrency = base
 		ex.TargetCurrency = targ
-		exchanges = append(exchanges, &ex)
+		exRates = append(exRates, &ex)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
-	return exchanges, nil
+	return exRates, nil
+}
+
+func (r *ExchangeRepo) GetByCodes(baseCurrencyCode, targetCurrencyCode string) (*ExchangeRateResponse, error) {
+	row := r.db.QueryRow(`
+		SELECT
+			e.Id,
+			e.Rate,
+			bc.Id, bc.Code, bc.FullName, bc.Sign,
+			tc.Id, tc.Code, tc.FullName, tc.Sign
+		FROM ExchangeRates e
+		INNER JOIN Currencies bc ON bc.Id = e.BaseCurrencyId
+		INNER JOIN Currencies tc ON tc.Id = e.TargetCurrencyId
+		WHERE bc.Code = ? AND tc.Code = ?
+	`, baseCurrencyCode, targetCurrencyCode)
+
+	var (
+		ex         ExchangeRateResponse
+		base, targ Currency
+	)
+	err := row.Scan(
+		&ex.ID,
+		&ex.Rate,
+		&base.ID, &base.Code, &base.Name, &base.Sign,
+		&targ.ID, &targ.Code, &targ.Name, &targ.Sign,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, curr_errors.NewNotFoundError(baseCurrencyCode + ":" + targetCurrencyCode)
+		}
+		return nil, curr_errors.NewInternalError(err.Error())
+	}
+
+	ex.BaseCurrency = base
+	ex.TargetCurrency = targ
+
+	return &ex, nil
 }
 
 func (repo *ExchangeRepo) Create(baseCurrencyId, targetCurrencyId int, rate decimal.Decimal) (*ExchangeRateResponse, error) {

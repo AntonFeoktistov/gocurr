@@ -4,7 +4,6 @@ import (
 	"errors"
 	"gocurr/curr_errors"
 	"gocurr/repository"
-	"log"
 	"strings"
 )
 
@@ -51,7 +50,6 @@ func (service *CurrencyService) CreateCurrency(name, code, sign string) (*reposi
 		return nil, curr_errors.NewCurrencyAlreadyExistsError(code)
 	}
 	newCurrency, err := service.repo.CreateCurrency(name, code, sign)
-	log.Printf("Service: %s", newCurrency)
 	if err != nil {
 		return nil, err
 	}

@@ -2,7 +2,6 @@ package service
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 
 	"gocurr/curr_errors"
@@ -22,6 +21,22 @@ func NewExchangeService(exchangeRepo *repository.ExchangeRepo, currRepo *reposit
 
 func (s *ExchangeService) ListRates() ([]*repository.ExchangeRateResponse, error) {
 	return s.exchangeRepo.GetAll()
+}
+
+func (s *ExchangeService) GetByCodes(codes string) (*repository.ExchangeRateResponse, error) {
+	if !validateCodes(codes) {
+		err := curr_errors.NewNotValidError(codes)
+		return nil, err
+	}
+
+	baseCurrencyCode, targetCurrencyCode := parseCodes(codes)
+
+	exRate, err := s.exchangeRepo.GetByCodes(baseCurrencyCode, targetCurrencyCode)
+	if err != nil {
+		return nil, err
+	}
+
+	return exRate, nil
 }
 
 func (s *ExchangeService) Create(baseCurrencyCode, targetCurrencyCode, rate string) (*repository.ExchangeRateResponse, error) {
@@ -56,7 +71,7 @@ func (s *ExchangeService) Create(baseCurrencyCode, targetCurrencyCode, rate stri
 		}
 		return nil, err
 	}
-	fmt.Println(baseCurrency)
+
 	exchangeRate, err := s.exchangeRepo.Create(baseCurrency.ID, targetCurrency.ID, rateDec)
 	if err != nil {
 		return nil, err
@@ -80,4 +95,8 @@ func makeRateDecimal(rateString string) (decimal.Decimal, error) {
 	}
 
 	return rate, nil
+}
+
+func parseCodes(codes string) (base, target string) {
+	return codes[:3], codes[3:]
 }

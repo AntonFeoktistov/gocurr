@@ -31,3 +31,8 @@ func validateRate(rate string) bool {
 
 	return !math.IsNaN(val) && !math.IsInf(val, 0) && val > 0
 }
+
+func validateCodes(code string) bool {
+	countRunes := utf8.RuneCountInString(code)
+	return countRunes == 6
+}
