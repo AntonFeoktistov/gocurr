@@ -6,8 +6,6 @@ import (
 
 	"gocurr/curr_errors"
 	"gocurr/repository"
-
-	"github.com/shopspring/decimal"
 )
 
 type ExchangeService struct {
@@ -112,25 +110,4 @@ func (s *ExchangeService) Update(codes, rate string) (*repository.ExchangeRateRe
 	exRate.Rate = rateDec.String()
 
 	return exRate, nil
-}
-
-func makeRateDecimal(rateString string) (decimal.Decimal, error) {
-	rate, err := decimal.NewFromString(rateString)
-	if err != nil {
-		return decimal.Decimal{}, curr_errors.NewNotValidError(rateString)
-	}
-
-	if !rate.IsPositive() {
-		return decimal.Decimal{}, curr_errors.NewNotValidError(rateString)
-	}
-
-	if rate.Exponent() < -6 {
-		rate = rate.Round(6)
-	}
-
-	return rate, nil
-}
-
-func parseCodes(codes string) (base, target string) {
-	return codes[:3], codes[3:]
 }

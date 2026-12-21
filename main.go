@@ -49,6 +49,10 @@ func main() {
 	mux.HandleFunc("GET /exchangeRate/{codes}", exchangeHandler.GetByCodes)
 	mux.HandleFunc("PATCH /exchangeRate/{codes}", exchangeHandler.Update)
 
+	convertService := service.NewConvertService(exchangeService)
+	convertHandler := handlers.NewConvertHandler(convertService)
+	mux.HandleFunc("GET /exchange", convertHandler.Convert)
+
 	srv := &http.Server{
 		Addr:              ":8080",
 		Handler:           loggingMiddleware(mux),

@@ -36,3 +36,13 @@ func validateCodes(code string) bool {
 	countRunes := utf8.RuneCountInString(code)
 	return countRunes == 6
 }
+
+func validateAmount(amount string) bool {
+	amount = strings.TrimSpace(amount)
+	val, err := strconv.ParseFloat(amount, 64)
+	if err != nil {
+		return false
+	}
+
+	return !math.IsNaN(val) && !math.IsInf(val, 0) && val > 0
+}
