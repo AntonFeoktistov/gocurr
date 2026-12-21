@@ -80,6 +80,40 @@ func (s *ExchangeService) Create(baseCurrencyCode, targetCurrencyCode, rate stri
 	return exchangeRate, nil
 }
 
+func (s *ExchangeService) Update(codes, rate string) (*repository.ExchangeRateResponse, error) {
+	if !validateCodes(codes) || !validateRate(rate) {
+		err := curr_errors.NewNotValidError(codes)
+		return nil, err
+	}
+
+	baseCurrencyCode, targetCurrencyCode := parseCodes(codes)
+
+	if baseCurrencyCode == targetCurrencyCode {
+		return nil, curr_errors.NewNotValidError(rate)
+	}
+
+	baseCurrencyCode = strings.ToUpper(baseCurrencyCode)
+	targetCurrencyCode = strings.ToUpper(targetCurrencyCode)
+
+	rateDec, err := makeRateDecimal(rate)
+	if err != nil {
+		return nil, err
+	}
+
+	exRate, err := s.exchangeRepo.GetByCodes(baseCurrencyCode, targetCurrencyCode)
+	if err != nil {
+		return nil, err
+	}
+
+	err = s.exchangeRepo.Update(exRate, rateDec)
+	if err != nil {
+		return nil, err
+	}
+	exRate.Rate = rateDec.String()
+
+	return exRate, nil
+}
+
 func makeRateDecimal(rateString string) (decimal.Decimal, error) {
 	rate, err := decimal.NewFromString(rateString)
 	if err != nil {

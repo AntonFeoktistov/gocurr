@@ -148,3 +148,25 @@ func (repo *ExchangeRepo) Create(baseCurrencyId, targetCurrencyId int, rate deci
 
 	return &ex, nil
 }
+
+func (repo *ExchangeRepo) Update(exRate *ExchangeRateResponse, rate decimal.Decimal) error {
+	result, err := repo.db.Exec(
+		`UPDATE ExchangeRates SET Rate = ? WHERE BaseCurrencyId = ? AND TargetCurrencyId = ?`,
+		rate.String(),
+		exRate.BaseCurrency.ID,
+		exRate.TargetCurrency.ID,
+	)
+	if err != nil {
+		return curr_errors.NewInternalError(err.Error())
+	}
+
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return curr_errors.NewInternalError(err.Error())
+	}
+	if affected == 0 {
+		return curr_errors.NewNotFoundError("exchange rate not found")
+	}
+
+	return nil
+}

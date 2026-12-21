@@ -47,6 +47,7 @@ func main() {
 	mux.HandleFunc("POST /exchangeRates", exchangeHandler.Create)
 	mux.HandleFunc("GET /exchangeRates", exchangeHandler.List)
 	mux.HandleFunc("GET /exchangeRate/{codes}", exchangeHandler.GetByCodes)
+	mux.HandleFunc("PATCH /exchangeRate/{codes}", exchangeHandler.Update)
 
 	srv := &http.Server{
 		Addr:              ":8080",

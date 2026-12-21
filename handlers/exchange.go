@@ -134,3 +134,50 @@ func (h *ExchangeHandler) Create(w http.ResponseWriter, r *http.Request) {
 		slog.Error("write response error", "err", err)
 	}
 }
+
+func (h *ExchangeHandler) Update(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		slog.Error("ParseForm error", "err", err)
+		WriteJSONError(w, http.StatusBadRequest, "Некорректные данные формы")
+		return
+	}
+
+	codes := r.PathValue("codes")
+	rate := r.FormValue("rate")
+
+	exchangeRate, err := h.service.Update(codes, rate)
+	if err != nil {
+		var notValid *curr_errors.NotValidError
+		var notFound *curr_errors.NotFoundError
+
+		switch {
+		case errors.As(err, &notValid):
+			slog.Warn("Invalid exchange rate data", "codes", codes, "rate", rate)
+			WriteJSONError(w, http.StatusBadRequest, "Некорректные данные курса")
+			return
+
+		case errors.As(err, &notFound):
+			slog.Warn("Exchange Rate not found", "err", err)
+			WriteJSONError(w, http.StatusNotFound, "Валюта не найдена")
+			return
+
+		default:
+			slog.Error("Unexpected error creating exchange rate", "err", err)
+			WriteJSONError(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
+			return
+		}
+	}
+
+	data, err := json.Marshal(exchangeRate)
+	if err != nil {
+		slog.Error("JSON marshal error", "err", err)
+		WriteJSONError(w, http.StatusInternalServerError, "Encoding error")
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	if _, err := w.Write(data); err != nil {
+		slog.Error("write response error", "err", err)
+	}
+}
