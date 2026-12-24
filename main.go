@@ -51,6 +51,9 @@ func main() {
 	mux.HandleFunc("GET /exchangeRates", exchangeHandler.List)
 	mux.HandleFunc("GET /exchangeRate/{codes}", exchangeHandler.GetByCodes)
 	mux.HandleFunc("PATCH /exchangeRate/{codes}", exchangeHandler.Update)
+	mux.HandleFunc("GET /exchangeRate/", func(w http.ResponseWriter, r *http.Request) {
+		handlers.WriteJSONError(w, http.StatusBadRequest, "Коды валют отсутствуют в адресе")
+	})
 
 	convertService := service.NewConvertService(exchangeService)
 	convertHandler := handlers.NewConvertHandler(convertService)

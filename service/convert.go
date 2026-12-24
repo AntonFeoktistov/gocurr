@@ -106,7 +106,7 @@ func (s *ConvertService) convertViaUSD(fromCode, toCode string, amount decimal.D
 		return nil, curr_errors.NewNotFoundError(fromCode + ":" + toCode)
 	}
 
-	fromToUSD, err := s.exchangeService.GetByCodes(fromCode + usdCode)
+	usdToFrom, err := s.exchangeService.GetByCodes(usdCode + fromCode)
 	if err != nil {
 		return nil, err
 	}
@@ -114,12 +114,15 @@ func (s *ConvertService) convertViaUSD(fromCode, toCode string, amount decimal.D
 	if err != nil {
 		return nil, err
 	}
+	if usdToFrom.Rate.IsZero() {
+		return nil, curr_errors.NewInternalError("usd-to-from rate is zero")
+	}
 
-	rate := fromToUSD.Rate.Mul(usdToTarget.Rate)
+	rate := usdToTarget.Rate.Div(usdToFrom.Rate)
 	converted := rate.Mul(amount).Round(2)
 
 	return &repository.ConvertResponse{
-		BaseCurrency:    fromToUSD.BaseCurrency,
+		BaseCurrency:    usdToFrom.TargetCurrency,
 		TargetCurrency:  usdToTarget.TargetCurrency,
 		Rate:            rate,
 		Amount:          amount,

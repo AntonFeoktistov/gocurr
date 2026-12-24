@@ -23,17 +23,18 @@ func (s *ExchangeService) ListRates() ([]*repository.ExchangeRateResponse, error
 
 func (s *ExchangeService) GetByCodes(codes string) (*repository.ExchangeRateResponse, error) {
 	if !validateCodes(codes) {
-		err := curr_errors.NewNotValidError(codes)
-		return nil, err
+		return nil, curr_errors.NewNotValidError(codes)
 	}
 
 	baseCurrencyCode, targetCurrencyCode := parseCodes(codes)
+	if baseCurrencyCode == targetCurrencyCode {
+		return nil, curr_errors.NewNotValidError(codes)
+	}
 
 	exRate, err := s.exchangeRepo.GetByCodes(baseCurrencyCode, targetCurrencyCode)
 	if err != nil {
 		return nil, err
 	}
-
 	return exRate, nil
 }
 

@@ -23,13 +23,13 @@ func validateCode(code string) bool {
 func validateName(name string) bool {
 	name = strings.TrimSpace(name)
 	countRunes := utf8.RuneCountInString(name)
-	return countRunes > 0 && countRunes < 25
+	return countRunes > 0 && countRunes < 40
 }
 
 func validateSign(sign string) bool {
 	sign = strings.TrimSpace(sign)
 	countRunes := utf8.RuneCountInString(sign)
-	return countRunes > 0 && countRunes < 3
+	return countRunes > 0 && countRunes <= 3
 }
 
 func validateRate(rate string) bool {
@@ -61,5 +61,5 @@ func validateAmount(amount string) bool {
 	if err != nil {
 		return false
 	}
-	return !math.IsNaN(val) && !math.IsInf(val, 0) && val > 0
+	return !math.IsNaN(val) && !math.IsInf(val, 0) && val >= 0
 }
