@@ -36,9 +36,9 @@ func main() {
 	mux.HandleFunc("GET /currency/", func(w http.ResponseWriter, r *http.Request) {
 		handlers.WriteJSONError(w, http.StatusBadRequest, "Код валюты отсутствует в адресе")
 	})
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		handlers.WriteJSONError(w, http.StatusNotFound, "not found")
-	})
+
+	fileServer := http.FileServer(http.Dir("./web"))
+	mux.Handle("GET /", fileServer)
 
 	exchangeRepo := repository.NewExchangeRepo(db)
 	exchangeService := service.NewExchangeService(exchangeRepo, currencyRepo)
