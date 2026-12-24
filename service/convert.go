@@ -21,8 +21,8 @@ func NewConvertService(exchangeService *ExchangeService) *ConvertService {
 }
 
 func (s *ConvertService) Convert(fromCode, toCode, amount string) (*repository.ConvertResponse, error) {
-	fromCode = strings.ToUpper(strings.TrimSpace(fromCode))
-	toCode = strings.ToUpper(strings.TrimSpace(toCode))
+	fromCode = strings.TrimSpace(fromCode)
+	toCode = strings.TrimSpace(toCode)
 
 	if !validateCode(fromCode) || !validateCode(toCode) || !validateAmount(amount) {
 		return nil, curr_errors.NewNotValidError(fromCode + ":" + toCode)
@@ -67,19 +67,14 @@ func (s *ConvertService) convertAB(fromCode, toCode string, amount decimal.Decim
 		return nil, err
 	}
 
-	rate, err := decimal.NewFromString(exRate.Rate)
-	if err != nil {
-		return nil, curr_errors.NewInternalError(err.Error())
-	}
-
-	converted := rate.Mul(amount)
+	converted := exRate.Rate.Mul(amount).Round(2)
 
 	return &repository.ConvertResponse{
 		BaseCurrency:    exRate.BaseCurrency,
 		TargetCurrency:  exRate.TargetCurrency,
 		Rate:            exRate.Rate,
-		Amount:          amount.String(),
-		ConvertedAmount: converted.String(),
+		Amount:          amount,
+		ConvertedAmount: converted,
 	}, nil
 }
 
@@ -89,23 +84,20 @@ func (s *ConvertService) convertBA(fromCode, toCode string, amount decimal.Decim
 		return nil, err
 	}
 
-	reverseRate, err := decimal.NewFromString(exRate.Rate)
-	if err != nil {
-		return nil, curr_errors.NewInternalError(err.Error())
-	}
+	reverseRate := exRate.Rate
 	if reverseRate.IsZero() {
 		return nil, curr_errors.NewInternalError("reverse rate is zero")
 	}
 
 	rate := decimal.NewFromInt(1).Div(reverseRate)
-	converted := rate.Mul(amount)
+	converted := rate.Mul(amount).Round(2)
 
 	return &repository.ConvertResponse{
 		BaseCurrency:    exRate.TargetCurrency,
 		TargetCurrency:  exRate.BaseCurrency,
-		Rate:            rate.String(),
-		Amount:          amount.String(),
-		ConvertedAmount: converted.String(),
+		Rate:            rate,
+		Amount:          amount,
+		ConvertedAmount: converted,
 	}, nil
 }
 
@@ -123,23 +115,14 @@ func (s *ConvertService) convertViaUSD(fromCode, toCode string, amount decimal.D
 		return nil, err
 	}
 
-	rateA, err := decimal.NewFromString(fromToUSD.Rate)
-	if err != nil {
-		return nil, curr_errors.NewInternalError(err.Error())
-	}
-	rateB, err := decimal.NewFromString(usdToTarget.Rate)
-	if err != nil {
-		return nil, curr_errors.NewInternalError(err.Error())
-	}
-
-	rate := rateA.Mul(rateB)
-	converted := rate.Mul(amount)
+	rate := fromToUSD.Rate.Mul(usdToTarget.Rate)
+	converted := rate.Mul(amount).Round(2)
 
 	return &repository.ConvertResponse{
 		BaseCurrency:    fromToUSD.BaseCurrency,
 		TargetCurrency:  usdToTarget.TargetCurrency,
-		Rate:            rate.String(),
-		Amount:          amount.String(),
-		ConvertedAmount: converted.String(),
+		Rate:            rate,
+		Amount:          amount,
+		ConvertedAmount: converted,
 	}, nil
 }

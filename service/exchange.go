@@ -46,9 +46,6 @@ func (s *ExchangeService) Create(baseCurrencyCode, targetCurrencyCode, rate stri
 		return nil, curr_errors.NewNotValidError(rate)
 	}
 
-	baseCurrencyCode = strings.ToUpper(baseCurrencyCode)
-	targetCurrencyCode = strings.ToUpper(targetCurrencyCode)
-
 	rateDec, err := makeRateDecimal(rate)
 	if err != nil {
 		return nil, err
@@ -107,7 +104,7 @@ func (s *ExchangeService) Update(codes, rate string) (*repository.ExchangeRateRe
 	if err != nil {
 		return nil, err
 	}
-	exRate.Rate = rateDec.String()
+	exRate.Rate = rateDec
 
 	return exRate, nil
 }

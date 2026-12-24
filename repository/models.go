@@ -1,5 +1,7 @@
 package repository
 
+import "github.com/shopspring/decimal"
+
 type Currency struct {
 	ID   int    `json:"id"`
 	Name string `json:"name"`
@@ -7,24 +9,17 @@ type Currency struct {
 	Sign string `json:"sign,omitempty"`
 }
 
-type ExchangeRate struct {
-	ID               int    `json:"id"`
-	BaseCurrencyId   int    `json:"baseCurrencyId"`
-	TargetCurrencyId int    `json:"targetCurrencyId"`
-	Rate             string `json:"rate"`
-}
-
 type ExchangeRateResponse struct {
-	ID             int      `json:"id"`
-	BaseCurrency   Currency `json:"baseCurrency"`
-	TargetCurrency Currency `json:"targetCurrency"`
-	Rate           string   `json:"rate"`
+	ID             int             `json:"id"`
+	BaseCurrency   Currency        `json:"baseCurrency"`
+	TargetCurrency Currency        `json:"targetCurrency"`
+	Rate           decimal.Decimal `json:"rate"`
 }
 
 type ConvertResponse struct {
-	BaseCurrency    Currency `json:"baseCurrency"`
-	TargetCurrency  Currency `json:"targetCurrency"`
-	Rate            string   `json:"rate"`
-	Amount          string   `json:"amount"`
-	ConvertedAmount string   `json:"convertedAmount"`
+	BaseCurrency    Currency        `json:"baseCurrency"`
+	TargetCurrency  Currency        `json:"targetCurrency"`
+	Rate            decimal.Decimal `json:"rate"`
+	Amount          decimal.Decimal `json:"amount"`
+	ConvertedAmount decimal.Decimal `json:"convertedAmount"`
 }

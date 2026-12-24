@@ -4,7 +4,6 @@ import (
 	"errors"
 	"gocurr/curr_errors"
 	"gocurr/repository"
-	"strings"
 )
 
 type CurrencyService struct {
@@ -38,9 +37,6 @@ func (service *CurrencyService) CreateCurrency(name, code, sign string) (*reposi
 		err := curr_errors.NewNotValidError(code)
 		return nil, err
 	}
-	name = strings.ToUpper(name)
-	code = strings.ToUpper(code)
-	sign = strings.ToUpper(sign)
 
 	currency, err := service.repo.GetByCode(code)
 	if errors.As(err, new(*curr_errors.InternalError)) {
