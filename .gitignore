@@ -25,7 +25,7 @@ profile.cov
 go.work
 go.work.sum
 
-*.md
+
 # env file
 .env
 

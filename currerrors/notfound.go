@@ -1,4 +1,4 @@
-package curr_errors
+package currerrors
 
 import "errors"
 

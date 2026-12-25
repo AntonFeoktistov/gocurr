@@ -1,4 +1,4 @@
-package curr_errors
+package currerrors
 
 type CurrencyAlreadyExistsError struct {
 	Code    string

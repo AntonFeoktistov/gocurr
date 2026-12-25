@@ -1,8 +1,7 @@
 package service
 
 import (
-	"errors"
-	"gocurr/curr_errors"
+	"gocurr/currerrors"
 	"gocurr/repository"
 )
 
@@ -20,7 +19,7 @@ func (service *CurrencyService) ListCurrencies() ([]*repository.Currency, error)
 
 func (service *CurrencyService) GetByCode(code string) (*repository.Currency, error) {
 	if !validateCode(code) {
-		err := curr_errors.NewNotValidError(code)
+		err := currerrors.NewNotValidError(code)
 		return nil, err
 	}
 	currency, err := service.repo.GetByCode(code)
@@ -34,17 +33,10 @@ func (service *CurrencyService) GetByCode(code string) (*repository.Currency, er
 func (service *CurrencyService) CreateCurrency(name, code, sign string) (*repository.Currency, error) {
 
 	if !validateCode(code) || !validateName(name) || !validateSign(sign) {
-		err := curr_errors.NewNotValidError(code)
+		err := currerrors.NewNotValidError(code)
 		return nil, err
 	}
 
-	currency, err := service.repo.GetByCode(code)
-	if errors.As(err, new(*curr_errors.InternalError)) {
-		return nil, err
-	}
-	if currency != nil {
-		return nil, curr_errors.NewCurrencyAlreadyExistsError(code)
-	}
 	newCurrency, err := service.repo.CreateCurrency(name, code, sign)
 	if err != nil {
 		return nil, err

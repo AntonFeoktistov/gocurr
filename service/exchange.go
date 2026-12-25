@@ -2,9 +2,8 @@ package service
 
 import (
 	"errors"
-	"strings"
 
-	"gocurr/curr_errors"
+	"gocurr/currerrors"
 	"gocurr/repository"
 )
 
@@ -23,12 +22,12 @@ func (s *ExchangeService) ListRates() ([]*repository.ExchangeRateResponse, error
 
 func (s *ExchangeService) GetByCodes(codes string) (*repository.ExchangeRateResponse, error) {
 	if !validateCodes(codes) {
-		return nil, curr_errors.NewNotValidError(codes)
+		return nil, currerrors.NewNotValidError(codes)
 	}
 
 	baseCurrencyCode, targetCurrencyCode := parseCodes(codes)
 	if baseCurrencyCode == targetCurrencyCode {
-		return nil, curr_errors.NewNotValidError(codes)
+		return nil, currerrors.NewNotValidError(codes)
 	}
 
 	exRate, err := s.exchangeRepo.GetByCodes(baseCurrencyCode, targetCurrencyCode)
@@ -40,11 +39,11 @@ func (s *ExchangeService) GetByCodes(codes string) (*repository.ExchangeRateResp
 
 func (s *ExchangeService) Create(baseCurrencyCode, targetCurrencyCode, rate string) (*repository.ExchangeRateResponse, error) {
 	if !validateCode(baseCurrencyCode) || !validateCode(targetCurrencyCode) || !validateRate(rate) {
-		return nil, curr_errors.NewNotValidError(rate)
+		return nil, currerrors.NewNotValidError(rate)
 	}
 
 	if baseCurrencyCode == targetCurrencyCode {
-		return nil, curr_errors.NewNotValidError(rate)
+		return nil, currerrors.NewNotValidError(rate)
 	}
 
 	rateDec, err := makeRateDecimal(rate)
@@ -54,16 +53,16 @@ func (s *ExchangeService) Create(baseCurrencyCode, targetCurrencyCode, rate stri
 
 	baseCurrency, err := s.currRepo.GetByCode(baseCurrencyCode)
 	if err != nil {
-		if errors.Is(err, curr_errors.ErrNotFound) {
-			return nil, curr_errors.NewNotFoundError(baseCurrencyCode)
+		if errors.Is(err, currerrors.ErrNotFound) {
+			return nil, currerrors.NewNotFoundError(baseCurrencyCode)
 		}
 		return nil, err
 	}
 
 	targetCurrency, err := s.currRepo.GetByCode(targetCurrencyCode)
 	if err != nil {
-		if errors.Is(err, curr_errors.ErrNotFound) {
-			return nil, curr_errors.NewNotFoundError(targetCurrencyCode)
+		if errors.Is(err, currerrors.ErrNotFound) {
+			return nil, currerrors.NewNotFoundError(targetCurrencyCode)
 		}
 		return nil, err
 	}
@@ -78,18 +77,15 @@ func (s *ExchangeService) Create(baseCurrencyCode, targetCurrencyCode, rate stri
 
 func (s *ExchangeService) Update(codes, rate string) (*repository.ExchangeRateResponse, error) {
 	if !validateCodes(codes) || !validateRate(rate) {
-		err := curr_errors.NewNotValidError(codes)
+		err := currerrors.NewNotValidError(codes)
 		return nil, err
 	}
 
 	baseCurrencyCode, targetCurrencyCode := parseCodes(codes)
 
 	if baseCurrencyCode == targetCurrencyCode {
-		return nil, curr_errors.NewNotValidError(rate)
+		return nil, currerrors.NewNotValidError(rate)
 	}
-
-	baseCurrencyCode = strings.ToUpper(baseCurrencyCode)
-	targetCurrencyCode = strings.ToUpper(targetCurrencyCode)
 
 	rateDec, err := makeRateDecimal(rate)
 	if err != nil {

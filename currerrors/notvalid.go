@@ -1,14 +1,14 @@
-package curr_errors
+package currerrors
 
 type NotValidError struct {
 	Code    string
-	Massage string
+	Message string
 }
 
 func (e *NotValidError) Error() string {
-	return e.Massage + e.Code
+	return e.Message + e.Code
 }
 
 func NewNotValidError(code string) *NotValidError {
-	return &NotValidError{Code: code, Massage: " - not valid data"}
+	return &NotValidError{Code: code, Message: " - not valid data"}
 }

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"gocurr/curr_errors"
+	"gocurr/currerrors"
 	"gocurr/repository"
 
 	"github.com/shopspring/decimal"
@@ -25,23 +25,23 @@ func (s *ConvertService) Convert(fromCode, toCode, amount string) (*repository.C
 	toCode = strings.TrimSpace(toCode)
 
 	if !validateCode(fromCode) || !validateCode(toCode) || !validateAmount(amount) {
-		return nil, curr_errors.NewNotValidError(fromCode + ":" + toCode)
+		return nil, currerrors.NewNotValidError(fromCode + ":" + toCode)
 	}
 
 	if fromCode == toCode {
-		return nil, curr_errors.NewNotValidError(fromCode + ":" + toCode)
+		return nil, currerrors.NewNotValidError(fromCode + ":" + toCode)
 	}
 
 	amountDec, err := decimal.NewFromString(amount)
 	if err != nil {
-		return nil, curr_errors.NewNotValidError("amount: " + amount)
+		return nil, currerrors.NewNotValidError("amount: " + amount)
 	}
 
 	resp, err := s.convertAB(fromCode, toCode, amountDec)
 	if err == nil {
 		return resp, nil
 	}
-	var notFound *curr_errors.NotFoundError
+	var notFound *currerrors.NotFoundError
 	if !errors.As(err, &notFound) {
 		return nil, err
 	}
@@ -86,7 +86,7 @@ func (s *ConvertService) convertBA(fromCode, toCode string, amount decimal.Decim
 
 	reverseRate := exRate.Rate
 	if reverseRate.IsZero() {
-		return nil, curr_errors.NewInternalError("reverse rate is zero")
+		return nil, currerrors.NewInternalError("reverse rate is zero")
 	}
 
 	rate := decimal.NewFromInt(1).Div(reverseRate)
@@ -103,7 +103,7 @@ func (s *ConvertService) convertBA(fromCode, toCode string, amount decimal.Decim
 
 func (s *ConvertService) convertViaUSD(fromCode, toCode string, amount decimal.Decimal) (*repository.ConvertResponse, error) {
 	if fromCode == usdCode || toCode == usdCode {
-		return nil, curr_errors.NewNotFoundError(fromCode + ":" + toCode)
+		return nil, currerrors.NewNotFoundError(fromCode + ":" + toCode)
 	}
 
 	usdToFrom, err := s.exchangeService.GetByCodes(usdCode + fromCode)
@@ -115,7 +115,7 @@ func (s *ConvertService) convertViaUSD(fromCode, toCode string, amount decimal.D
 		return nil, err
 	}
 	if usdToFrom.Rate.IsZero() {
-		return nil, curr_errors.NewInternalError("usd-to-from rate is zero")
+		return nil, currerrors.NewInternalError("usd-to-from rate is zero")
 	}
 
 	rate := usdToTarget.Rate.Div(usdToFrom.Rate)

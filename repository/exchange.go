@@ -3,10 +3,11 @@ package repository
 import (
 	"database/sql"
 	"errors"
-	"gocurr/curr_errors"
 	"strconv"
-	"strings"
 
+	"gocurr/currerrors"
+
+	"github.com/mattn/go-sqlite3"
 	"github.com/shopspring/decimal"
 )
 
@@ -21,8 +22,7 @@ func NewExchangeRepo(db *sql.DB) *ExchangeRepo {
 func (r *ExchangeRepo) GetAll() ([]*ExchangeRateResponse, error) {
 	rows, err := r.db.Query(`
 		SELECT
-			e.Id,
-			e.Rate,
+			e.Id, e.Rate,
 			bc.Id, bc.Code, bc.FullName, bc.Sign,
 			tc.Id, tc.Code, tc.FullName, tc.Sign
 		FROM ExchangeRates e
@@ -31,7 +31,7 @@ func (r *ExchangeRepo) GetAll() ([]*ExchangeRateResponse, error) {
 		ORDER BY e.Id
 	`)
 	if err != nil {
-		return nil, err
+		return nil, mapError(err, "")
 	}
 	defer rows.Close()
 
@@ -41,32 +41,27 @@ func (r *ExchangeRepo) GetAll() ([]*ExchangeRateResponse, error) {
 			ex         ExchangeRateResponse
 			base, targ Currency
 		)
-		err := rows.Scan(
-			&ex.ID,
-			&ex.Rate,
+		if err := rows.Scan(
+			&ex.ID, &ex.Rate,
 			&base.ID, &base.Code, &base.Name, &base.Sign,
 			&targ.ID, &targ.Code, &targ.Name, &targ.Sign,
-		)
-		if err != nil {
-			return nil, err
+		); err != nil {
+			return nil, mapError(err, "")
 		}
 		ex.BaseCurrency = base
 		ex.TargetCurrency = targ
 		exRates = append(exRates, &ex)
 	}
-
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, mapError(err, "")
 	}
-
 	return exRates, nil
 }
 
 func (r *ExchangeRepo) GetByCodes(baseCurrencyCode, targetCurrencyCode string) (*ExchangeRateResponse, error) {
 	row := r.db.QueryRow(`
 		SELECT
-			e.Id,
-			e.Rate,
+			e.Id, e.Rate,
 			bc.Id, bc.Code, bc.FullName, bc.Sign,
 			tc.Id, tc.Code, tc.FullName, tc.Sign
 		FROM ExchangeRates e
@@ -79,48 +74,41 @@ func (r *ExchangeRepo) GetByCodes(baseCurrencyCode, targetCurrencyCode string) (
 		ex         ExchangeRateResponse
 		base, targ Currency
 	)
-	err := row.Scan(
-		&ex.ID,
-		&ex.Rate,
+	if err := row.Scan(
+		&ex.ID, &ex.Rate,
 		&base.ID, &base.Code, &base.Name, &base.Sign,
 		&targ.ID, &targ.Code, &targ.Name, &targ.Sign,
-	)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, curr_errors.NewNotFoundError(baseCurrencyCode + ":" + targetCurrencyCode)
-		}
-		return nil, curr_errors.NewInternalError(err.Error())
+	); err != nil {
+		return nil, mapError(err, baseCurrencyCode+":"+targetCurrencyCode)
 	}
-
 	ex.BaseCurrency = base
 	ex.TargetCurrency = targ
-
 	return &ex, nil
 }
 
-func (repo *ExchangeRepo) Create(baseCurrencyId, targetCurrencyId int, rate decimal.Decimal) (*ExchangeRateResponse, error) {
-	var errMessage string = strconv.Itoa(baseCurrencyId) + ":" + strconv.Itoa(targetCurrencyId)
+func (r *ExchangeRepo) Create(baseCurrencyId, targetCurrencyId int, rate decimal.Decimal) (*ExchangeRateResponse, error) {
+	code := currencyPair(baseCurrencyId, targetCurrencyId)
 
-	result, err := repo.db.Exec(
+	result, err := r.db.Exec(
 		`INSERT INTO ExchangeRates (BaseCurrencyId, TargetCurrencyId, Rate) VALUES (?, ?, ?)`,
 		baseCurrencyId, targetCurrencyId, rate.String(),
 	)
 	if err != nil {
-		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
-			return nil, curr_errors.NewExchangeRateAlreadyExistsError(errMessage)
+		var sqliteErr sqlite3.Error
+		if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
+			return nil, currerrors.NewExchangeRateAlreadyExistsError(code)
 		}
-		return nil, curr_errors.NewInternalError(err.Error())
+		return nil, mapError(err, code)
 	}
 
 	id, err := result.LastInsertId()
 	if err != nil {
-		return nil, curr_errors.NewInternalError(err.Error())
+		return nil, currerrors.NewInternalError(err.Error())
 	}
 
-	row := repo.db.QueryRow(`
+	row := r.db.QueryRow(`
 		SELECT
-			e.Id,
-			e.Rate,
+			e.Id, e.Rate,
 			bc.Id, bc.Code, bc.FullName, bc.Sign,
 			tc.Id, tc.Code, tc.FullName, tc.Sign
 		FROM ExchangeRates e
@@ -133,40 +121,37 @@ func (repo *ExchangeRepo) Create(baseCurrencyId, targetCurrencyId int, rate deci
 		ex         ExchangeRateResponse
 		base, targ Currency
 	)
-	err = row.Scan(
-		&ex.ID,
-		&ex.Rate,
+	if err := row.Scan(
+		&ex.ID, &ex.Rate,
 		&base.ID, &base.Code, &base.Name, &base.Sign,
 		&targ.ID, &targ.Code, &targ.Name, &targ.Sign,
-	)
-	if err != nil {
-		return nil, curr_errors.NewInternalError(err.Error())
+	); err != nil {
+		return nil, currerrors.NewInternalError(err.Error())
 	}
-
 	ex.BaseCurrency = base
 	ex.TargetCurrency = targ
-
 	return &ex, nil
 }
 
-func (repo *ExchangeRepo) Update(exRate *ExchangeRateResponse, rate decimal.Decimal) error {
-	result, err := repo.db.Exec(
+func (r *ExchangeRepo) Update(exRate *ExchangeRateResponse, rate decimal.Decimal) error {
+	result, err := r.db.Exec(
 		`UPDATE ExchangeRates SET Rate = ? WHERE BaseCurrencyId = ? AND TargetCurrencyId = ?`,
-		rate.String(),
-		exRate.BaseCurrency.ID,
-		exRate.TargetCurrency.ID,
+		rate.String(), exRate.BaseCurrency.ID, exRate.TargetCurrency.ID,
 	)
 	if err != nil {
-		return curr_errors.NewInternalError(err.Error())
+		return mapError(err, "")
 	}
 
 	affected, err := result.RowsAffected()
 	if err != nil {
-		return curr_errors.NewInternalError(err.Error())
+		return mapError(err, "")
 	}
 	if affected == 0 {
-		return curr_errors.NewNotFoundError("exchange rate not found")
+		return currerrors.NewNotFoundError("exchange rate not found")
 	}
-
 	return nil
+}
+
+func currencyPair(baseId, targetId int) string {
+	return strconv.Itoa(baseId) + ":" + strconv.Itoa(targetId)
 }

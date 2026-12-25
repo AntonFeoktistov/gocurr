@@ -3,8 +3,10 @@ package repository
 import (
 	"database/sql"
 	"errors"
-	"gocurr/curr_errors"
-	"strings"
+
+	"gocurr/currerrors"
+
+	"github.com/mattn/go-sqlite3"
 )
 
 type CurrencyRepo struct {
@@ -15,81 +17,59 @@ func NewCurrencyRepo(db *sql.DB) *CurrencyRepo {
 	return &CurrencyRepo{db: db}
 }
 
-//TODO ADD CONTEXT
-
-func (repo *CurrencyRepo) GetByCode(code string) (*Currency, error) {
+func (r *CurrencyRepo) GetByCode(code string) (*Currency, error) {
 	var currency Currency
-	row := repo.db.QueryRow(`SELECT Id, Code, FullName, Sign FROM Currencies WHERE Code = ?`, code)
+	row := r.db.QueryRow(`SELECT Id, Code, FullName, Sign FROM Currencies WHERE Code = ?`, code)
 
-	err := row.Scan(
-		&currency.ID, &currency.Code, &currency.Name, &currency.Sign,
-	)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, curr_errors.NewNotFoundError(code)
+	if err := row.Scan(&currency.ID, &currency.Code, &currency.Name, &currency.Sign); err != nil {
+		return nil, mapError(err, code)
 	}
-	if err != nil {
-		return nil, curr_errors.NewInternalError(err.Error())
-	}
-
 	return &currency, nil
 }
 
-func (repo *CurrencyRepo) GetAll() ([]*Currency, error) {
-	rows, err := repo.db.Query(`SELECT Id, Code, FullName, Sign FROM Currencies`)
+func (r *CurrencyRepo) GetAll() ([]*Currency, error) {
+	rows, err := r.db.Query(`SELECT Id, Code, FullName, Sign FROM Currencies`)
 	if err != nil {
-		return nil, err
+		return nil, mapError(err, "")
 	}
 	defer rows.Close()
 
 	var currencies []*Currency
 	for rows.Next() {
 		var currency Currency
-		err := rows.Scan(
-			&currency.ID,
-			&currency.Code,
-			&currency.Name,
-			&currency.Sign,
-		)
-		if err != nil {
-			return nil, err
+		if err := rows.Scan(&currency.ID, &currency.Code, &currency.Name, &currency.Sign); err != nil {
+			return nil, mapError(err, "")
 		}
 		currencies = append(currencies, &currency)
 	}
-
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, mapError(err, "")
 	}
-
 	return currencies, nil
 }
 
-func (repo *CurrencyRepo) CreateCurrency(name, code, sign string) (*Currency, error) {
-	var currency Currency
-
-	result, err := repo.db.Exec(
+func (r *CurrencyRepo) CreateCurrency(name, code, sign string) (*Currency, error) {
+	result, err := r.db.Exec(
 		`INSERT INTO Currencies (Code, FullName, Sign) VALUES (?, ?, ?)`,
 		code, name, sign,
 	)
 	if err != nil {
-		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
-			return nil, curr_errors.NewCurrencyAlreadyExistsError(code)
+		var sqliteErr sqlite3.Error
+		if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
+			return nil, currerrors.NewCurrencyAlreadyExistsError(code)
 		}
-		return nil, curr_errors.NewInternalError(err.Error())
+		return nil, mapError(err, code)
 	}
 
 	id, err := result.LastInsertId()
 	if err != nil {
-		return nil, curr_errors.NewInternalError(err.Error())
+		return nil, currerrors.NewInternalError(err.Error())
 	}
 
-	row := repo.db.QueryRow(
-		`SELECT Id, Code, FullName, Sign FROM Currencies WHERE Id = ?`,
-		id,
-	)
-	err = row.Scan(&currency.ID, &currency.Code, &currency.Name, &currency.Sign)
-	if err != nil {
-		return nil, curr_errors.NewInternalError(err.Error())
+	row := r.db.QueryRow(`SELECT Id, Code, FullName, Sign FROM Currencies WHERE Id = ?`, id)
+	var currency Currency
+	if err := row.Scan(&currency.ID, &currency.Code, &currency.Name, &currency.Sign); err != nil {
+		return nil, currerrors.NewInternalError(err.Error())
 	}
-
 	return &currency, nil
 }
