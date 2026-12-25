@@ -32,37 +32,28 @@ func WriteError(w http.ResponseWriter, err error) {
 		return
 	}
 
-	var (
-		notValid      *currerrors.NotValidError
-		notFound      *currerrors.NotFoundError
-		currencyExist *currerrors.CurrencyAlreadyExistsError
-		rateExist     *currerrors.ExchangeRateAlreadyExistsError
-		internal      *currerrors.InternalError
-	)
+	var appErr *currerrors.Error
+	if !errors.As(err, &appErr) {
+		slog.Error("unexpected error", "err", err)
+		WriteJSONError(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
+		return
+	}
 
-	switch {
-	case errors.As(err, &notValid):
+	switch appErr.Kind {
+	case currerrors.KindInvalid:
 		slog.Warn("invalid request data", "err", err)
 		WriteJSONError(w, http.StatusBadRequest, "Некорректные данные")
 
-	case errors.As(err, &notFound):
+	case currerrors.KindNotFound:
 		slog.Warn("resource not found", "err", err)
 		WriteJSONError(w, http.StatusNotFound, "Не найдено")
 
-	case errors.As(err, &currencyExist):
-		slog.Warn("currency already exists", "err", err)
-		WriteJSONError(w, http.StatusConflict, "Валюта уже существует")
-
-	case errors.As(err, &rateExist):
-		slog.Warn("exchange rate already exists", "err", err)
-		WriteJSONError(w, http.StatusConflict, "Курс уже существует")
-
-	case errors.As(err, &internal):
-		slog.Error("internal error", "err", err)
-		WriteJSONError(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
+	case currerrors.KindConflict:
+		slog.Warn("already exists", "err", err)
+		WriteJSONError(w, http.StatusConflict, "Объект уже существует")
 
 	default:
-		slog.Error("unexpected error", "err", err)
+		slog.Error("internal error", "err", err)
 		WriteJSONError(w, http.StatusInternalServerError, "Внутренняя ошибка сервера")
 	}
 }

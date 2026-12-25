@@ -96,14 +96,14 @@ func (r *ExchangeRepo) Create(baseCurrencyId, targetCurrencyId int, rate decimal
 	if err != nil {
 		var sqliteErr sqlite3.Error
 		if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
-			return nil, currerrors.NewExchangeRateAlreadyExistsError(code)
+			return nil, currerrors.Conflict("exchange rate " + code)
 		}
 		return nil, mapError(err, code)
 	}
 
 	id, err := result.LastInsertId()
 	if err != nil {
-		return nil, currerrors.NewInternalError(err.Error())
+		return nil, currerrors.Internal(err)
 	}
 
 	row := r.db.QueryRow(`
@@ -126,7 +126,7 @@ func (r *ExchangeRepo) Create(baseCurrencyId, targetCurrencyId int, rate decimal
 		&base.ID, &base.Code, &base.Name, &base.Sign,
 		&targ.ID, &targ.Code, &targ.Name, &targ.Sign,
 	); err != nil {
-		return nil, currerrors.NewInternalError(err.Error())
+		return nil, currerrors.Internal(err)
 	}
 	ex.BaseCurrency = base
 	ex.TargetCurrency = targ
@@ -147,7 +147,7 @@ func (r *ExchangeRepo) Update(exRate *ExchangeRateResponse, rate decimal.Decimal
 		return mapError(err, "")
 	}
 	if affected == 0 {
-		return currerrors.NewNotFoundError("exchange rate not found")
+		return currerrors.NotFound("exchange rate")
 	}
 	return nil
 }

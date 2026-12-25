@@ -56,20 +56,20 @@ func (r *CurrencyRepo) CreateCurrency(name, code, sign string) (*Currency, error
 	if err != nil {
 		var sqliteErr sqlite3.Error
 		if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
-			return nil, currerrors.NewCurrencyAlreadyExistsError(code)
+			return nil, currerrors.Conflict("currency " + code)
 		}
 		return nil, mapError(err, code)
 	}
 
 	id, err := result.LastInsertId()
 	if err != nil {
-		return nil, currerrors.NewInternalError(err.Error())
+		return nil, currerrors.Internal(err)
 	}
 
 	row := r.db.QueryRow(`SELECT Id, Code, FullName, Sign FROM Currencies WHERE Id = ?`, id)
 	var currency Currency
 	if err := row.Scan(&currency.ID, &currency.Code, &currency.Name, &currency.Sign); err != nil {
-		return nil, currerrors.NewInternalError(err.Error())
+		return nil, currerrors.Internal(err)
 	}
 	return &currency, nil
 }

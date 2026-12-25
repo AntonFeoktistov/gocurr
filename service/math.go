@@ -13,11 +13,11 @@ func parseCodes(codes string) (base, target string) {
 func makeRateDecimal(rateString string) (decimal.Decimal, error) {
 	rate, err := decimal.NewFromString(rateString)
 	if err != nil {
-		return decimal.Decimal{}, currerrors.NewNotValidError(rateString)
+		return decimal.Decimal{}, currerrors.Invalid(rateString)
 	}
 
 	if !rate.IsPositive() {
-		return decimal.Decimal{}, currerrors.NewNotValidError(rateString)
+		return decimal.Decimal{}, currerrors.Invalid(rateString)
 	}
 
 	if rate.Exponent() < -6 {

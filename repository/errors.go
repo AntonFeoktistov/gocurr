@@ -12,7 +12,7 @@ func mapError(err error, code string) error {
 		return nil
 	}
 	if errors.Is(err, sql.ErrNoRows) {
-		return currerrors.NewNotFoundError(code)
+		return currerrors.NotFound(code)
 	}
-	return currerrors.NewInternalError(err.Error())
+	return currerrors.Internal(err)
 }

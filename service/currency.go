@@ -19,8 +19,7 @@ func (service *CurrencyService) ListCurrencies() ([]*repository.Currency, error)
 
 func (service *CurrencyService) GetByCode(code string) (*repository.Currency, error) {
 	if !validateCode(code) {
-		err := currerrors.NewNotValidError(code)
-		return nil, err
+		return nil, currerrors.Invalid(code)
 	}
 	currency, err := service.repo.GetByCode(code)
 
@@ -33,8 +32,7 @@ func (service *CurrencyService) GetByCode(code string) (*repository.Currency, er
 func (service *CurrencyService) CreateCurrency(name, code, sign string) (*repository.Currency, error) {
 
 	if !validateCode(code) || !validateName(name) || !validateSign(sign) {
-		err := currerrors.NewNotValidError(code)
-		return nil, err
+		return nil, currerrors.Invalid(code)
 	}
 
 	newCurrency, err := service.repo.CreateCurrency(name, code, sign)
