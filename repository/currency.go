@@ -34,7 +34,7 @@ func (r *CurrencyRepo) GetAll() ([]*Currency, error) {
 	}
 	defer rows.Close()
 
-	var currencies []*Currency
+	currencies := make([]*Currency, 0)
 	for rows.Next() {
 		var currency Currency
 		if err := rows.Scan(&currency.ID, &currency.Code, &currency.Name, &currency.Sign); err != nil {

@@ -35,7 +35,7 @@ func (r *ExchangeRepo) GetAll() ([]*ExchangeRateResponse, error) {
 	}
 	defer rows.Close()
 
-	var exRates []*ExchangeRateResponse
+	exRates := make([]*ExchangeRateResponse, 0)
 	for rows.Next() {
 		var (
 			ex         ExchangeRateResponse
